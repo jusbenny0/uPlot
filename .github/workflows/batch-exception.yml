@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      TZ: America/Chicago
       RAYON_NUM_THREADS: 2
       UV_THREADPOOL_SIZE: 2
     steps:
@@ -22,9 +23,5 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund --maxsockets=2
       - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: distribution
-          path: dist/
-          retention-days: 1
+      - run: git diff --exit-code -- dist
       - run: npm test -- --workers=2
