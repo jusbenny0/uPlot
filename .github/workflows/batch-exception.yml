@@ -1,0 +1,30 @@
+name: Batch exception verification
+
+on:
+  push:
+    branches:
+      - ci/batch-exception
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RAYON_NUM_THREADS: 2
+      UV_THREADPOOL_SIZE: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --maxsockets=2
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: dist/
+          retention-days: 1
+      - run: npm test -- --workers=2
