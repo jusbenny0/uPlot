@@ -1,0 +1,37 @@
+name: Batch exception verification
+
+on:
+  push:
+    branches:
+      - ci/batch-exception-v3
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.tree.name }} ${{ matrix.tz }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [America/Chicago, UTC]
+        tree:
+          - { name: before, ref: cc705807038879eda3c6f9946e12fea85ab160de }
+          - { name: after, ref: 3b9ae19b56bc4559bcfa6d98cd7f933a4a6f402a }
+    env:
+      TZ: ${{ matrix.tz }}
+      RAYON_NUM_THREADS: 2
+      UV_THREADPOOL_SIZE: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.tree.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --maxsockets=2
+      - run: npm run build
+      - run: git diff --exit-code -- dist
+      - run: npm test -- --workers=2
